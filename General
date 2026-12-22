@@ -60,15 +60,15 @@ My lab
 
 What I set up
 Linux server (Ubuntu Server): IP 10.10.10.30, two adapters, Internal Network for the lab and NAT for internet
-Windows 11 client: IP 10.10.10.20, Internal Network
+Windows 11 client: I created the VM (Internal Network, planned IP 10.10.10.20), but I couldn't get Windows to run (see problems below)
 I didn't set up the DC, because I couldn't find a Windows Server version that works on my Mac
 
 Problems I had and how I fixed them
 My Mac has an Apple chip (ARM), so normal ISO files didn't work. I had to download the ARM64 versions of Ubuntu and Windows.
 I couldn't find the second network adapter in VirtualBox. It turned out the settings were in Basic mode, and after switching to Expert mode it showed up.
 Copy-paste didn't work inside the Linux VM, so I connected to it with SSH from my Mac terminal. For that I had to add port forwarding in VirtualBox.
-The Windows installer didn't see the disk. The reason was that Windows ARM doesn't have a driver for the SATA controller, so I moved the disk to an NVMe controller and then it worked.
-Windows still crashes on the first boot (blue screen). I'm planning to try UTM instead of VirtualBox.
+The Windows installer didn't see the disk. The reason was that Windows ARM doesn't have a driver for the SATA controller, so I moved the disk to an NVMe controller. After that the installer could see the disk and Windows installed.
+But on the first boot Windows crashed with a blue screen: INACCESSIBLE_BOOT_DEVICE (0x7B). I deleted the disk and tried a clean install, but this time the installer got stuck at 10%. It looks like Windows on ARM doesn't work well yet in VirtualBox on Mac, so I'm going to ask for advice on what to do.
 
 Also, the interface names in the instructions were enp0s3 and enp0s8, but on my machine they were enp0s8 and enp0s9, so I had to check them first with ip -brief address.
 
@@ -94,4 +94,3 @@ Risk: Windows crashes on VirtualBox on my Mac, so I can't use it for the lab
 Likelihood: 3, because it already happened
 Impact: 1, because it's only my lab and no real business depends on it
 Score: 3 × 1 = 3 (medium)
-Treatment: Avoid. Use a different program (UTM) that works better with Windows on Mac.
