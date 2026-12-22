@@ -1,9 +1,97 @@
-Week 1 Session A
-Takeaway
-Points which we have stollen from instrucror
+Week 1 Homework
 
-Homework
+Session A – What security is, and how risk works
 
+Defense in depth
+The idea is that you never rely on just one protection. You put several layers, so if one of them fails the next one still stops the attacker. For example, a company can have a firewall, strong passwords and backups at the same time. Even if someone gets past the firewall, they still need the password, and if everything goes wrong there are backups.
 
+Attack stages
+Recon → Initial Access → Persistence → Privilege Escalation → Lateral Movement → Exfiltration/Destroy
 
-Week 1 Session B
+For me the most interesting one was lateral movement. I didn't think about it before. I thought that if a hacker gets into one computer, that's the whole attack. But actually the first computer is just the start, and from there they try to reach the more important machines in the network.
+
+Threat actors
+Cybercriminals: they want money (ransomware, selling data)
+Nation-state groups: spying on other countries
+Hacktivists: they attack because of their ideas or to make a statement
+Insiders: people inside the company, sometimes on purpose and sometimes just by mistake
+
+Asset, Threat, Vulnerability, Risk
+Asset: something that has value, like a server, data or an account
+Threat: something that can cause harm, like a hacker or malware
+Vulnerability: a weak point, like a weak password or a system without updates
+Risk: how likely it is that a threat uses a vulnerability, and how bad it would be
+
+CIA
+C (Confidentiality): only the right people can see the data
+I (Integrity): nobody changes the data without permission
+A (Availability): the system works when people need it
+
+How risk is calculated
+Risk = Likelihood × Impact
+
+Likelihood is 1 (unlikely), 2 (possible) or 3 (likely). Impact is also scored from low to high, for example by how long a server is down: up to 1 hour is low, 1–4 hours is medium, more than that is high. When you multiply the two numbers, you see which risks you need to fix first.
+
+Risk treatment
+Reduce: add something that makes the risk smaller (updates, MFA, backups)
+Avoid: stop doing the risky thing completely
+Transfer: let someone else carry the risk, for example insurance
+Accept: if the risk is small and fixing it costs more, you just live with it
+
+Also an important rule from the lesson: never change anything on a system without the owner's permission.
+
+***
+Session B – Build your laboratory
+
+Virtualization
+Virtualization means running a computer inside another computer. In my case the host is my Mac, the hypervisor is VirtualBox, and the VMs (guests) are my Linux server and Windows client.
+
+Domain Controller
+A DC is a Windows Server that manages all users and computers of a company from one place. Instead of creating accounts on every computer separately, everything is controlled centrally.
+
+Version control
+Git keeps the history of all changes, so you can see what changed and go back if something breaks. A commit is one saved step with a short message about what you did.
+
+Snapshot
+A snapshot is like a save point for a VM. Before doing something risky I can take a snapshot, and if something goes wrong I just go back to it.
+
+***
+My lab
+
+What I set up
+Linux server (Ubuntu Server): IP 10.10.10.30, two adapters, Internal Network for the lab and NAT for internet
+Windows 11 client: IP 10.10.10.20, Internal Network
+I didn't set up the DC, because I couldn't find a Windows Server version that works on my Mac
+
+Problems I had and how I fixed them
+My Mac has an Apple chip (ARM), so normal ISO files didn't work. I had to download the ARM64 versions of Ubuntu and Windows.
+I couldn't find the second network adapter in VirtualBox. It turned out the settings were in Basic mode, and after switching to Expert mode it showed up.
+Copy-paste didn't work inside the Linux VM, so I connected to it with SSH from my Mac terminal. For that I had to add port forwarding in VirtualBox.
+The Windows installer didn't see the disk. The reason was that Windows ARM doesn't have a driver for the SATA controller, so I moved the disk to an NVMe controller and then it worked.
+Windows still crashes on the first boot (blue screen). I'm planning to try UTM instead of VirtualBox.
+
+Also, the interface names in the instructions were enp0s3 and enp0s8, but on my machine they were enp0s8 and enp0s9, so I had to check them first with ip -brief address.
+
+***
+Risk list
+
+Risk 1: SSH password can be guessed
+Risk: my Linux server accepts SSH login with a password, so someone could try to guess it
+Likelihood: 2, because SSH is open only from my own Mac, but password attacks are very common
+Impact: 3, because if someone gets in, they have full control of the server
+Score: 2 × 3 = 6 (high)
+Treatment: Reduce. Use SSH keys and turn off password login.
+
+Risk 2: Updates are not installed
+Risk: after installation Ubuntu showed that 59 updates were waiting, so there can be known security holes
+Likelihood: 2, because the lab is isolated, but old software is one of the most common ways in
+Impact: 2, because an attacker could use a known bug, but it's a test lab with no real data
+Score: 2 × 2 = 4 (medium)
+Treatment: Reduce. Run sudo apt update && sudo apt upgrade and turn on automatic updates.
+
+Risk 3: Windows VM is not stable
+Risk: Windows crashes on VirtualBox on my Mac, so I can't use it for the lab
+Likelihood: 3, because it already happened
+Impact: 1, because it's only my lab and no real business depends on it
+Score: 3 × 1 = 3 (medium)
+Treatment: Avoid. Use a different program (UTM) that works better with Windows on Mac.
