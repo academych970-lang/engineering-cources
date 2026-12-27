@@ -1,0 +1,197 @@
+# Red team (Breaker) - CIS Controls v8 check for Windows
+# Only reads settings, does not change anything.
+# Run as Administrator:
+#   powershell -ExecutionPolicy Bypass -File .\check-windows.ps1
+#
+# Server / DC:   4.4, 4.7, 5.2, 7.3
+# Workstation:   4.5, 4.7, 10.1
+
+$script:pass = 0
+$script:fail = 0
+
+function Show-Result($id, $name, $ok, $reason) {
+    if ($ok) {
+        Write-Host "[PASS] CIS $id - $name" -ForegroundColor Green
+        $script:pass++
+    } else {
+        Write-Host "[FAIL] CIS $id - $name" -ForegroundColor Red
+        $script:fail++
+    }
+    if ($reason) { Write-Host "       $reason" }
+}
+
+# need admin, otherwise some checks can't read the settings
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "Please run this script as Administrator." -ForegroundColor Yellow
+    exit 1
+}
+
+# ProductType: 1 = workstation, 2 = domain controller, 3 = server
+$os = Get-CimInstance Win32_OperatingSystem
+$isDC = $os.ProductType -eq 2
+$isServer = $os.ProductType -ne 1
+
+Write-Host "Computer: $env:COMPUTERNAME"
+Write-Host "OS: $($os.Caption)"
+if ($isDC) { Write-Host "Role: Domain Controller" }
+elseif ($isServer) { Write-Host "Role: Server" }
+else { Write-Host "Role: Workstation" }
+Write-Host ""
+
+
+# ---------- 4.4 / 4.5 Firewall ----------
+# all 3 profiles (Domain, Private, Public) must be ON
+# and incoming traffic must not be allowed by default
+function Test-Firewall($id, $name) {
+    try {
+        $profiles = Get-NetFirewallProfile -ErrorAction Stop
+    } catch {
+        Show-Result $id $name $false "Could not read firewall settings"
+        return
+    }
+    $off = $profiles | Where-Object { $_.Enabled -ne $true }
+    $allowIn = $profiles | Where-Object { $_.DefaultInboundAction -eq 'Allow' }
+
+    if ($off) {
+        Show-Result $id $name $false "Firewall is OFF for: $(($off.Name) -join ', ')"
+    } elseif ($allowIn) {
+        Show-Result $id $name $false "Inbound is allowed by default for: $(($allowIn.Name) -join ', ')"
+    } else {
+        Show-Result $id $name $true "All profiles are on, inbound is blocked by default"
+    }
+}
+
+
+# ---------- 4.7 Default accounts ----------
+# built-in Administrator (SID ends with -500) and Guest (-501) must be disabled
+function Test-DefaultAccounts {
+    $id = "4.7"; $name = "Default accounts are disabled"
+    try {
+        if ($isDC) {
+            # a DC has no local users, so we look in Active Directory
+            Import-Module ActiveDirectory -ErrorAction Stop
+            $admin = Get-ADUser -Filter * -ErrorAction Stop | Where-Object { $_.SID.Value -like '*-500' }
+            $guest = Get-ADUser -Filter * -ErrorAction Stop | Where-Object { $_.SID.Value -like '*-501' }
+        } else {
+            $admin = Get-LocalUser -ErrorAction Stop | Where-Object { $_.SID.Value -like '*-500' }
+            $guest = Get-LocalUser -ErrorAction Stop | Where-Object { $_.SID.Value -like '*-501' }
+        }
+    } catch {
+        Show-Result $id $name $false "Could not read user accounts: $($_.Exception.Message)"
+        return
+    }
+
+    $problems = @()
+    if ($admin -and $admin.Enabled) { $problems += "built-in Administrator '$($admin.Name)' is enabled" }
+    if ($guest -and $guest.Enabled) { $problems += "Guest '$($guest.Name)' is enabled" }
+
+    if ($problems.Count -eq 0) {
+        Show-Result $id $name $true "Built-in Administrator and Guest are disabled"
+    } else {
+        Show-Result $id $name $false ($problems -join '; ')
+    }
+}
+
+
+# ---------- 5.2 Password policy ----------
+# CIS: at least 14 characters when there is no MFA
+function Test-PasswordPolicy {
+    $id = "5.2"; $name = "Password policy (min length 14)"
+    $minLen = $null
+    try {
+        if ($isDC) {
+            Import-Module ActiveDirectory -ErrorAction Stop
+            $minLen = (Get-ADDefaultDomainPasswordPolicy -ErrorAction Stop).MinPasswordLength
+        } else {
+            # export local security policy to a temp file and read it
+            $tmp = Join-Path $env:TEMP "secpol_check.cfg"
+            secedit /export /cfg $tmp /quiet | Out-Null
+            $line = Select-String -Path $tmp -Pattern '^MinimumPasswordLength' | Select-Object -First 1
+            if ($line) { $minLen = [int](($line.Line -split '=')[1].Trim()) }
+            Remove-Item $tmp -ErrorAction SilentlyContinue
+        }
+    } catch {
+        Show-Result $id $name $false "Could not read password policy: $($_.Exception.Message)"
+        return
+    }
+
+    if ($null -eq $minLen) {
+        Show-Result $id $name $false "Minimum password length is not set"
+    } elseif ($minLen -ge 14) {
+        Show-Result $id $name $true "Minimum password length is $minLen"
+    } else {
+        Show-Result $id $name $false "Minimum password length is $minLen (needs 14 or more)"
+    }
+}
+
+
+# ---------- 7.3 Automatic OS updates ----------
+# Windows Update service must not be disabled
+# and the policy must say "auto download and install" (AUOptions = 4)
+function Test-AutoUpdates {
+    $id = "7.3"; $name = "Automatic OS updates"
+    $svc = Get-Service -Name wuauserv -ErrorAction SilentlyContinue
+    if (-not $svc) {
+        Show-Result $id $name $false "Windows Update service not found"
+        return
+    }
+    if ($svc.StartType -eq 'Disabled') {
+        Show-Result $id $name $false "Windows Update service is disabled"
+        return
+    }
+
+    $au = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction SilentlyContinue
+    if ($au -and $au.NoAutoUpdate -eq 1) {
+        Show-Result $id $name $false "Automatic updates are turned off by policy (NoAutoUpdate = 1)"
+    } elseif ($au -and $au.AUOptions -eq 4) {
+        Show-Result $id $name $true "Updates are downloaded and installed automatically (AUOptions = 4)"
+    } else {
+        Show-Result $id $name $false "Automatic install is not set by policy (AUOptions should be 4)"
+    }
+}
+
+
+# ---------- 10.1 Anti-malware ----------
+# Defender (or another antivirus) must be on, with real-time protection
+function Test-AntiMalware {
+    $id = "10.1"; $name = "Anti-malware is running"
+    try {
+        $mp = Get-MpComputerStatus -ErrorAction Stop
+        if ($mp.AntivirusEnabled -and $mp.RealTimeProtectionEnabled) {
+            Show-Result $id $name $true "Defender is on, real-time protection is on"
+        } elseif (-not $mp.AntivirusEnabled) {
+            Show-Result $id $name $false "Defender antivirus is off"
+        } else {
+            Show-Result $id $name $false "Defender real-time protection is off"
+        }
+        return
+    } catch {
+        # no Defender, maybe there is another antivirus (only works on workstations)
+    }
+
+    $av = Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue
+    # productState: if bit 0x1000 is set, the product is enabled
+    $active = $av | Where-Object { ($_.productState -band 0x1000) -ne 0 }
+    if ($active) {
+        Show-Result $id $name $true "Active antivirus: $(($active.displayName) -join ', ')"
+    } else {
+        Show-Result $id $name $false "No active antivirus found"
+    }
+}
+
+
+# ---------- run ----------
+if ($isServer) {
+    Test-Firewall "4.4" "Firewall on server"
+    Test-DefaultAccounts
+    Test-PasswordPolicy
+    Test-AutoUpdates
+} else {
+    Test-Firewall "4.5" "Firewall on end-user device"
+    Test-DefaultAccounts
+    Test-AntiMalware
+}
+
+Write-Host ""
+Write-Host "Result: $script:pass PASS, $script:fail FAIL"

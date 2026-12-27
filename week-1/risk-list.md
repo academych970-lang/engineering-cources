@@ -14,8 +14,9 @@
 - Score: 2 × 2 = 4 (medium)
 - Treatment: Reduce. Run `sudo apt update && sudo apt upgrade` and turn on automatic updates.
 
-## Risk 3: Windows VM is not stable
-- Risk: Windows crashes on VirtualBox on my Mac, so I can't use it for the lab
-- Likelihood: 3, because it already happened
-- Impact: 1, because it's only my lab and no real business depends on it
-- Score: 3 × 1 = 3 (medium)
+## Risk 3: Network driver from a third party
+- Risk: the network driver on my Windows client is not from Microsoft, I downloaded it from the internet (virtio-win). If the file was changed by someone, I would run their code with full rights.
+- Likelihood: 1, because I took it from the official Fedora page and the driver is signed by Red Hat
+- Impact: 3, because a driver runs inside the system kernel and can do anything
+- Score: 1 × 3 = 3 (medium)
+- Treatment: Reduce. Download drivers only from the official source, check that the driver is signed, and keep a clean snapshot to go back to.

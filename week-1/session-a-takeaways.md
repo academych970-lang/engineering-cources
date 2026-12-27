@@ -37,3 +37,6 @@ Likelihood is 1 (unlikely), 2 (possible) or 3 (likely). Impact is also scored fr
 - Accept: if the risk is small and fixing it costs more, you just live with it
 
 Also an important rule from the lesson: never change anything on a system without the owner's permission.
+
+## Links
+- Risk game (homework): https://first-line-web.vercel.app/

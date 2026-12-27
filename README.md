@@ -5,4 +5,6 @@
   - [Session B takeaways](week-1/session-b-takeaways.md)
   - [My lab](week-1/my-lab.md)
   - [Risk list](week-1/risk-list.md)
-- Week 2 – coming soon
+- [Week 2](week-2/)
+  - [Session A takeaways](week-2/session-a-takeaways.md)
+  - [Red team scripts](week-2/red-team/)
