@@ -88,7 +88,10 @@ function Test-Firewall($id, $name) {
 
 
 # ---------- 4.7 Default accounts ----------
+# CIS Controls 4.7: disable default accounts or make them unusable
+# CIS Windows 11 Benchmark 2.3.1.1: 'Accounts: Guest account status' = Disabled (default is Disabled)
 # built-in Administrator (SID ends with -500) and Guest (-501) must be disabled
+# a DC has no local account database, so there we read the accounts from AD
 function Test-DefaultAccounts {
     $id = "4.7"; $name = "Default accounts are disabled"
     try {
