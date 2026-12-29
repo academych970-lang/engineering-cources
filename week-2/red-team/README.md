@@ -26,7 +26,7 @@ sudo bash check-linux.sh
 - 4.4 / 4.5 Firewall: all profiles (Domain, Private, Public) are on and inbound is not allowed by default. On Linux: ufw active with deny incoming, or firewalld, or nftables/iptables with drop policy.
 - 4.7 Default accounts: built-in Administrator (SID ...-500) and Guest (SID ...-501) are disabled. On a DC it looks in Active Directory.
 - 5.2 Passwords: minimum password length is 14 or more.
-- 7.3 Updates: Windows Update service is not disabled and the policy installs updates automatically (AUOptions = 4).
+- 7.3 Updates: Windows Update service is not disabled and 'Configure Automatic Updates' is Enabled (NoAutoUpdate = 0). If option 4 is used, install day must be 0 (every day). Based on CIS Windows 11 Benchmark 18.10.94.2.1 and 18.10.94.2.2.
 - 10.1 Anti-malware: Defender is on with real-time protection (or another active antivirus).
 
 ## Risk register (Week 2 Session B)

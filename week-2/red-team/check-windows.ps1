@@ -19,7 +19,7 @@ $riskInfo = @{
     "4.5"  = @{ Risk = "Workstation can be reached on any open port from the network"; Fix = "Turn on Windows Firewall for all profiles and block inbound by default" }
     "4.7"  = @{ Risk = "Attacker can log in with a well-known default account (Administrator, Guest)"; Fix = "Disable the built-in Administrator and Guest accounts" }
     "5.2"  = @{ Risk = "Short passwords can be guessed or cracked"; Fix = "Set minimum password length to 14 (net accounts /minpwlen:14 or GPO)" }
-    "7.3"  = @{ Risk = "Known vulnerabilities stay open because updates are not installed"; Fix = "Enable automatic updates by policy (AUOptions = 4)" }
+    "7.3"  = @{ Risk = "Known vulnerabilities stay open because updates are not installed"; Fix = "GPO: Configure Automatic Updates = Enabled (NoAutoUpdate = 0); with option 4 set install day to every day" }
     "10.1" = @{ Risk = "Malware can run without being detected"; Fix = "Turn on Microsoft Defender with real-time protection" }
 }
 
@@ -151,8 +151,11 @@ function Test-PasswordPolicy {
 
 
 # ---------- 7.3 Automatic OS updates ----------
-# Windows Update service must not be disabled
-# and the policy must say "auto download and install" (AUOptions = 4)
+# CIS Windows 11 Benchmark:
+#   18.10.94.2.1  'Configure Automatic Updates' = Enabled   -> registry NoAutoUpdate = 0
+#   18.10.94.2.2  'Scheduled install day' = 0 (every day)  -> registry ScheduledInstallDay = 0
+#                 (only counts if option 4 "auto download and schedule install" is chosen)
+# Also the Windows Update service must not be disabled.
 function Test-AutoUpdates {
     $id = "7.3"; $name = "Automatic OS updates"
     $svc = Get-Service -Name wuauserv -ErrorAction SilentlyContinue
@@ -166,12 +169,14 @@ function Test-AutoUpdates {
     }
 
     $au = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction SilentlyContinue
-    if ($au -and $au.NoAutoUpdate -eq 1) {
-        Show-Result $id $name $false "Automatic updates are turned off by policy (NoAutoUpdate = 1)"
-    } elseif ($au -and $au.AUOptions -eq 4) {
-        Show-Result $id $name $true "Updates are downloaded and installed automatically (AUOptions = 4)"
+    if ($null -eq $au -or $null -eq $au.NoAutoUpdate) {
+        Show-Result $id $name $false "'Configure Automatic Updates' policy is not configured (NoAutoUpdate missing)"
+    } elseif ($au.NoAutoUpdate -ne 0) {
+        Show-Result $id $name $false "Automatic updates are turned off by policy (NoAutoUpdate = $($au.NoAutoUpdate))"
+    } elseif ($au.AUOptions -eq 4 -and $au.ScheduledInstallDay -ne 0) {
+        Show-Result $id $name $false "Option 4 is used but install day is not every day (ScheduledInstallDay = $($au.ScheduledInstallDay))"
     } else {
-        Show-Result $id $name $false "Automatic install is not set by policy (AUOptions should be 4)"
+        Show-Result $id $name $true "Policy is enabled (NoAutoUpdate = 0, AUOptions = $($au.AUOptions))"
     }
 }
 
