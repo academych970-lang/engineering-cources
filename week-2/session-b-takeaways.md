@@ -32,3 +32,4 @@ Every control has two sides: a check (is it in place?) and a hardening step (put
 
 ## Homework
 My scripts now also write a risk register in CSV: [red-team](red-team/)
+- False positive: the script says FAIL but everything is fine. False negative: the script says PASS but there is a problem. The second one is more dangerous.
