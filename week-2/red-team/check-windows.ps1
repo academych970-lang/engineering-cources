@@ -119,7 +119,10 @@ function Test-DefaultAccounts {
 
 
 # ---------- 5.2 Password policy ----------
-# CIS: at least 14 characters when there is no MFA
+# CIS Controls 5.2: at least 14 characters when there is no MFA
+# CIS Windows 11 Benchmark 1.1.4: 'Minimum password length' = 14 or more
+#   default: 0 on a stand-alone workstation, 7 on a domain member
+#   on a domain it must be set in the Default Domain Policy (that's why we read it from AD on a DC)
 function Test-PasswordPolicy {
     $id = "5.2"; $name = "Password policy (min length 14)"
     $minLen = $null
