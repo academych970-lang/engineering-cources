@@ -27,7 +27,7 @@ sudo bash check-linux.sh
 - 4.7 Default accounts: Guest (SID ...-501) is disabled (CIS Windows 11 Benchmark 2.3.1.1), and the built-in Administrator (SID ...-500) is disabled or at least renamed (2.3.1.3). Accounts are found by SID, because renaming doesn't change the SID. On a DC it looks in Active Directory.
 - 5.2 Passwords: minimum password length is 14 or more (CIS Windows 11 Benchmark 1.1.4). On a DC it reads the Default Domain Policy.
 - 7.3 Updates: Windows Update service is not disabled and 'Configure Automatic Updates' is Enabled (NoAutoUpdate = 0). If option 4 is used, install day must be 0 (every day). Based on CIS Windows 11 Benchmark 18.10.94.2.1 and 18.10.94.2.2.
-- 10.1 Anti-malware: Defender is on with real-time protection (or another active antivirus). The Windows 11 benchmark section 18.10.42 has no items, so this follows CIS Control 10.1 directly.
+- 10.1 Anti-malware: Defender is on with real-time protection (or another active antivirus). In the Windows 11 benchmark section 18.10.42 is intentionally blank (Defender settings moved to the separate CIS Microsoft Defender Antivirus Benchmark), so this follows CIS Control 10.1 directly.
 
 ## Risk register (Week 2 Session B)
 Every run also writes a CSV file next to the script:
