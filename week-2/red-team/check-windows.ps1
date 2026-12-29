@@ -203,7 +203,11 @@ function Test-AutoUpdates {
 
 
 # ---------- 10.1 Anti-malware ----------
-# Defender (or another antivirus) must be on, with real-time protection
+# CIS Controls 10.1: deploy and maintain anti-malware software on all assets
+# In my CIS Windows 11 Benchmark, section 18.10.42 (Microsoft Defender Antivirus) has no
+# recommendations, so the check follows the CIS Control itself:
+# Defender (or another antivirus) must be on, with real-time protection.
+# Get-MpComputerStatus shows the real running state, not only the policy.
 function Test-AntiMalware {
     $id = "10.1"; $name = "Anti-malware is running"
     try {
