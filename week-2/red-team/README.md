@@ -28,3 +28,19 @@ sudo bash check-linux.sh
 - 5.2 Passwords: minimum password length is 14 or more.
 - 7.3 Updates: Windows Update service is not disabled and the policy installs updates automatically (AUOptions = 4).
 - 10.1 Anti-malware: Defender is on with real-time protection (or another active antivirus).
+
+## Risk register (Week 2 Session B)
+Every run also writes a CSV file next to the script:
+`risk-register-<computer name>.csv`
+
+Columns:
+| Column | Meaning |
+|---|---|
+| Risk description | What can go wrong if the control is missing |
+| Control type (CIS) | Which CIS safeguard is checked |
+| Has the test failed | TRUE = FAIL, FALSE = PASS |
+| Risk Resolvement Direction | Reduce / Transfer / Avoid / Accept |
+| Mitigation | How to fix it |
+| Evidence of the output | Computer name and what the script found |
+
+The CSV files from my lab are in [results](results/).

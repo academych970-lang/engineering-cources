@@ -4,6 +4,9 @@
 # Run:  sudo bash check-linux.sh
 #
 # CIS 4.4 - Firewall on servers
+#
+# Week 2 Session B: the result is also saved as a risk register (CSV)
+# next to the script: risk-register-<hostname>.csv
 
 if [ "$EUID" -ne 0 ]; then
     echo "Please run with sudo: sudo bash $0"
@@ -45,3 +48,20 @@ else
     echo -e "\e[31m[FAIL]\e[0m CIS 4.4 - Firewall on server"
 fi
 echo "       $reason"
+
+# ---------- risk register (CSV) ----------
+csv="$(cd "$(dirname "$0")" && pwd)/risk-register-$(hostname).csv"
+if [ "$ok" -eq 1 ]; then failed="FALSE"; else failed="TRUE"; fi
+
+# put every field in quotes, so commas inside the text don't break the CSV
+q() { printf '"%s"' "${1//\"/\"\"}"; }
+
+{
+    echo '"Risk description","Control type (CIS)","Has the test failed","Risk Resolvement Direction","Mitigation","Evidence of the output"'
+    echo "$(q "Server can be reached on any open port from the network"),$(q "CIS 4.4 - Firewall on server"),$(q "$failed"),$(q "Reduce"),$(q "sudo ufw allow OpenSSH; sudo ufw default deny incoming; sudo ufw enable"),$(q "$(hostname) | $reason")"
+} > "$csv"
+
+# the script runs with sudo, so give the file back to the normal user
+[ -n "$SUDO_USER" ] && chown "$SUDO_USER" "$csv"
+echo ""
+echo "Risk register saved to: $csv"

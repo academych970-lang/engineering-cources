@@ -7,4 +7,5 @@
   - [Risk list](week-1/risk-list.md)
 - [Week 2](week-2/)
   - [Session A takeaways](week-2/session-a-takeaways.md)
-  - [Red team scripts](week-2/red-team/)
+  - [Session B takeaways](week-2/session-b-takeaways.md)
+  - [Red team scripts + risk register](week-2/red-team/)

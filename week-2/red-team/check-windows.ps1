@@ -5,11 +5,35 @@
 #
 # Server / DC:   4.4, 4.7, 5.2, 7.3
 # Workstation:   4.5, 4.7, 10.1
+#
+# Week 2 Session B: the results are also saved as a risk register (CSV)
+# next to the script: risk-register-<COMPUTERNAME>.csv
 
 $script:pass = 0
 $script:fail = 0
+$script:rows = @()
+
+# what each control protects against and how to fix it (for the CSV)
+$riskInfo = @{
+    "4.4"  = @{ Risk = "Server can be reached on any open port from the network"; Fix = "Turn on Windows Firewall for all profiles and block inbound by default" }
+    "4.5"  = @{ Risk = "Workstation can be reached on any open port from the network"; Fix = "Turn on Windows Firewall for all profiles and block inbound by default" }
+    "4.7"  = @{ Risk = "Attacker can log in with a well-known default account (Administrator, Guest)"; Fix = "Disable the built-in Administrator and Guest accounts" }
+    "5.2"  = @{ Risk = "Short passwords can be guessed or cracked"; Fix = "Set minimum password length to 14 (net accounts /minpwlen:14 or GPO)" }
+    "7.3"  = @{ Risk = "Known vulnerabilities stay open because updates are not installed"; Fix = "Enable automatic updates by policy (AUOptions = 4)" }
+    "10.1" = @{ Risk = "Malware can run without being detected"; Fix = "Turn on Microsoft Defender with real-time protection" }
+}
 
 function Show-Result($id, $name, $ok, $reason) {
+    # save one row for the risk register
+    $script:rows += [PSCustomObject]@{
+        "Risk description"           = $riskInfo[$id].Risk
+        "Control type (CIS)"         = "CIS $id - $name"
+        "Has the test failed"        = if ($ok) { "FALSE" } else { "TRUE" }
+        "Risk Resolvement Direction" = "Reduce"
+        "Mitigation"                 = $riskInfo[$id].Fix
+        "Evidence of the output"     = "$env:COMPUTERNAME | $reason"
+    }
+
     if ($ok) {
         Write-Host "[PASS] CIS $id - $name" -ForegroundColor Green
         $script:pass++
@@ -195,3 +219,8 @@ if ($isServer) {
 
 Write-Host ""
 Write-Host "Result: $script:pass PASS, $script:fail FAIL"
+
+# write the risk register next to the script
+$csv = Join-Path $PSScriptRoot "risk-register-$env:COMPUTERNAME.csv"
+$script:rows | Export-Csv -Path $csv -NoTypeInformation -Encoding UTF8
+Write-Host "Risk register saved to: $csv"
