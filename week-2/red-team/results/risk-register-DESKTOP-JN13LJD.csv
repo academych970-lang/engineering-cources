@@ -1,0 +1,4 @@
+"Risk description","Control type (CIS)","Has the test failed","Risk Resolvement Direction","Mitigation","Evidence of the output"
+"Workstation can be reached on any open port from the network","CIS 4.5 - Firewall on end-user device","FALSE","Reduce","Turn on Windows Firewall for all profiles and block inbound by default","DESKTOP-JN13LJD | All profiles are on, inbound is blocked by default"
+"Attacker can log in with a well-known default account (Administrator, Guest)","CIS 4.7 - Default accounts are managed","FALSE","Reduce","Disable the Guest account; disable or rename the built-in Administrator account","DESKTOP-JN13LJD | Guest is disabled; built-in Administrator is disabled"
+"Malware can run without being detected","CIS 10.1 - Anti-malware is running","FALSE","Reduce","Turn on Microsoft Defender with real-time protection","DESKTOP-JN13LJD | Defender is on, real-time protection is on"

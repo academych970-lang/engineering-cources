@@ -1,0 +1,2 @@
+"Risk description","Control type (CIS)","Has the test failed","Risk Resolvement Direction","Mitigation","Evidence of the output"
+"Server can be reached on any open port from the network","CIS 4.4 - Firewall on server","TRUE","Reduce","sudo ufw allow OpenSSH; sudo ufw default deny incoming; sudo ufw enable","linuxserver | No active firewall found (ufw, firewalld, nftables, iptables)"

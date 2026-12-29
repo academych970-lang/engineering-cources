@@ -44,3 +44,9 @@ Columns:
 | Evidence of the output | Computer name and what the script found |
 
 The CSV files from my lab are in [results](results/).
+
+## My results (2026-12-28)
+| Machine | Result |
+|---|---|
+| Windows 11 Pro workstation (DESKTOP-JN13LJD) | 3 PASS, 0 FAIL (4.5, 4.7, 10.1) |
+| Ubuntu 26.04 server (linuxserver) | 4.4 FAIL: no active firewall (ufw is installed but not enabled by default) |
