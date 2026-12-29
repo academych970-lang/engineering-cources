@@ -17,7 +17,7 @@ $script:rows = @()
 $riskInfo = @{
     "4.4"  = @{ Risk = "Server can be reached on any open port from the network"; Fix = "Turn on Windows Firewall for all profiles and block inbound by default" }
     "4.5"  = @{ Risk = "Workstation can be reached on any open port from the network"; Fix = "Turn on Windows Firewall for all profiles and block inbound by default" }
-    "4.7"  = @{ Risk = "Attacker can log in with a well-known default account (Administrator, Guest)"; Fix = "Disable the built-in Administrator and Guest accounts" }
+    "4.7"  = @{ Risk = "Attacker can log in with a well-known default account (Administrator, Guest)"; Fix = "Disable the Guest account; disable or rename the built-in Administrator account" }
     "5.2"  = @{ Risk = "Short passwords can be guessed or cracked"; Fix = "Set minimum password length to 14 (net accounts /minpwlen:14 or GPO)" }
     "7.3"  = @{ Risk = "Known vulnerabilities stay open because updates are not installed"; Fix = "GPO: Configure Automatic Updates = Enabled (NoAutoUpdate = 0); with option 4 set install day to every day" }
     "10.1" = @{ Risk = "Malware can run without being detected"; Fix = "Turn on Microsoft Defender with real-time protection" }
@@ -90,10 +90,13 @@ function Test-Firewall($id, $name) {
 # ---------- 4.7 Default accounts ----------
 # CIS Controls 4.7: disable default accounts or make them unusable
 # CIS Windows 11 Benchmark 2.3.1.1: 'Accounts: Guest account status' = Disabled (default is Disabled)
-# built-in Administrator (SID ends with -500) and Guest (-501) must be disabled
+# CIS Windows 11 Benchmark 2.3.1.3: rename the built-in Administrator account
+# So: Guest (SID -501) must be disabled, and the built-in Administrator (SID -500)
+# must be disabled OR at least renamed.
+# We look for the accounts by SID, not by name, because the SID never changes.
 # a DC has no local account database, so there we read the accounts from AD
 function Test-DefaultAccounts {
-    $id = "4.7"; $name = "Default accounts are disabled"
+    $id = "4.7"; $name = "Default accounts are managed"
     try {
         if ($isDC) {
             # a DC has no local users, so we look in Active Directory
@@ -110,11 +113,20 @@ function Test-DefaultAccounts {
     }
 
     $problems = @()
-    if ($admin -and $admin.Enabled) { $problems += "built-in Administrator '$($admin.Name)' is enabled" }
+    $notes = @()
     if ($guest -and $guest.Enabled) { $problems += "Guest '$($guest.Name)' is enabled" }
+    if ($admin -and $admin.Enabled) {
+        if ($admin.Name -eq 'Administrator') {
+            $problems += "built-in Administrator is enabled and not renamed"
+        } else {
+            $notes += "built-in Administrator is renamed to '$($admin.Name)' (still enabled)"
+        }
+    }
 
     if ($problems.Count -eq 0) {
-        Show-Result $id $name $true "Built-in Administrator and Guest are disabled"
+        $msg = "Guest is disabled"
+        if ($notes) { $msg += "; " + ($notes -join '; ') } else { $msg += "; built-in Administrator is disabled" }
+        Show-Result $id $name $true $msg
     } else {
         Show-Result $id $name $false ($problems -join '; ')
     }
