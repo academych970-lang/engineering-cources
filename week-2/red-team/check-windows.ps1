@@ -65,11 +65,14 @@ Write-Host ""
 
 
 # ---------- 4.4 / 4.5 Firewall ----------
-# all 3 profiles (Domain, Private, Public) must be ON
-# and incoming traffic must not be allowed by default
+# CIS Windows 11 Benchmark 9.1.1 / 9.2.1 / 9.3.1: Firewall state = On (Domain, Private, Public)
+# CIS Controls 4.5: default-deny, so inbound must not be allowed by default
+# -PolicyStore ActiveStore = the real state that is in effect (local settings + GPO together).
+# Without it we would only see the local settings, and a firewall turned off by GPO
+# would still show as ON (false negative).
 function Test-Firewall($id, $name) {
     try {
-        $profiles = Get-NetFirewallProfile -ErrorAction Stop
+        $profiles = Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop
     } catch {
         Show-Result $id $name $false "Could not read firewall settings"
         return
